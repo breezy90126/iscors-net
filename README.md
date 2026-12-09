@@ -5,6 +5,16 @@
 
 這個 repo 只保留推論鏈上用得到的程式。一個套件 `iscors/`，一本端到端 notebook，一個 CLI；有 GPU 用 CuPy，沒有就用 numpy。
 
+## 三條線（三個分支）
+
+| 分支 | 內容 |
+|---|---|
+| `main`（這裡） | CONTIN → q 驗證推論鏈，加上單一 D* γ/α 的 deliverable |
+| [`line/deep-learning`](https://github.com/breezy90126/iscors-net/tree/line/deep-learning) | 深度學習線：U-Net／PISSL、訓練腳本、STICS／χ4（含原 PR #1） |
+| [`line/pca`](https://github.com/breezy90126/iscors-net/tree/line/pca) | 經典 γ/α 擬合 + GEVD／PCA／ICA 分解 + Gradio／Hugging Face Space（`app.py`） |
+
+另外三個 tag 保存舊的開發歷史：`archive/inference-dev-2026-12-09`、`archive/ot-probe`、`archive/hf-space`。
+
 ## 推論鏈與對應程式
 
 | 步驟 | 回答的問題 | 程式 |
@@ -59,6 +69,6 @@ python tests/test_core.py                # numpy 單元檢查
 
 以下程式不在目前的推論鏈上，沒有放進這個 repo。舊分支已整理成 tag，需要時可用 `git push origin <tag>:refs/heads/<名稱>` 重建分支：
 
-- 深度學習線（U-Net、PISSL、訓練腳本、STICS/χ4）：分支 `legacy/deep-learning-stics`、PR #1 的分支；ot_probe／χ4 探測：tag `archive/ot-probe`；Gradio／Hugging Face Space 版：tag `archive/hf-space`。
+- 深度學習線（U-Net、PISSL、訓練腳本、STICS/χ4）：分支 `line/deep-learning`；ot_probe／χ4 探測：tag `archive/ot-probe`；Gradio／Hugging Face Space 版：分支 `line/pca`。
 - one-shot 診斷 D1–D10 的 notebook 產生器、舊版 D11 補丁、D6b／D7／D8／D10 補丁、subdiffusion 單獨對照（已併入 A 部分的 fBm）、Laplace／finite-T 的 α 投影實驗：tag `archive/inference-dev-2026-12-09`（原 PR #2 的分支，含所有開發歷史）。
 - 所有 `patch_*.py` 補丁格：內容已併入 `wiener.py`（影片）、`ddm.py`（DDM）和 `Run.qtest_real`（延伸擬合）。

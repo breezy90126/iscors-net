@@ -1,0 +1,112 @@
+{'exchange ISF vs matrix exponential (max abs err)': 2.220446049250313e-16, 'Pipe.expected vs ik.ipsf_kernel (max abs err)': 9.74112846346964e-06}
+matched fbm: fBm alpha=0.449, K=0.0586 um2 s^-a (D*(1ms)=2.64, D*(5ms)=1.09)  rms 4.46 x 0.0023
+matched confined: confined sigma=73 nm, D_cage=1.81, D_escape=0.326 um2/s (cage time 2.93 ms)  rms 0.46 x 0.0023
+matched exchange: exchange D_free=4.22, D_bound=0.0001 um2/s, k_on=25.7, k_off=27.5 1/s (bound 0.48, residence 36.4 ms)  rms 0.99 x 0.0023
+
+=== simulated twopop (seed 0, 128x128) : two pops D_s=0.26, D_f=5 um2/s, f_fast=0.40
+  band      all: G(1)=0.789  G(tau_max)=0.005  sigma(median) 0.00221 (jackknife 0.00221, half-split noise 0.00135)
+  band     q5.5: G(1)=0.959  G(tau_max)=-0.022  sigma(median) 0.00985 (jackknife 0.00526, half-split noise 0.00894)
+  band     q7.5: G(1)=0.952  G(tau_max)=-0.001  sigma(median) 0.00516 (jackknife 0.00426, half-split noise 0.00618)
+  band     q9.5: G(1)=0.940  G(tau_max)=0.002  sigma(median) 0.00385 (jackknife 0.00383, half-split noise 0.00411)
+  band    q11.5: G(1)=0.916  G(tau_max)=0.024  sigma(median) 0.00396 (jackknife 0.00290, half-split noise 0.00411)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.0952 (±0.36 dec)  D_f=4.92 (±0.02 dec)  f_fast=0.23±0.13  rms/noise=0.68
+  band     q7.5 q_eff= 7.64/um: D_s=0.218 (±0.04 dec)  D_f=4.95 (±0.01 dec)  f_fast=0.38±0.01  rms/noise=0.30
+  band     q9.5 q_eff= 9.48/um: D_s=0.247 (±0.02 dec)  D_f=4.95 (±0.01 dec)  f_fast=0.39±0.01  rms/noise=0.73
+  band    q11.5 q_eff=11.53/um: D_s=0.249 (±0.01 dec)  D_f=4.87 (±0.01 dec)  f_fast=0.41±0.01  rms/noise=0.58
+Gamma ~ q^nu :  slow nu = 2.25 ± 0.19   fast nu = 1.98 ± 0.05   (two populations: 2, 2)
+f_fast trend : +0.071 ± 0.029 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  noise inflation (best reduced chi2) = 0.95
+  twopop    chi2=     54.2  BIC-BIC(twopop)=    +0.0  rms/noise=0.91   two pops D_s=0.253, D_f=4.99 um2/s, f_fast=0.40
+  exchange  chi2=   1077.0  BIC-BIC(twopop)= +1022.8  rms/noise=4.06   exchange D_free=5.06, D_bound=0.0001 um2/s, k_on=32.5, k_off=28.9 1/s (bound 0.53, residence 34.6 ms)
+  confined  chi2=   1592.5  BIC-BIC(twopop)= +1538.3  rms/noise=4.87   confined sigma=72 nm, D_cage=1.42, D_escape=0.119 um2/s (cage time 3.68 ms)
+  fbm       chi2=  10711.1  BIC-BIC(twopop)=+10652.7  rms/noise=12.64   fBm alpha=0.637, K=0.162 um2 s^-a (D*(1ms)=1.98, D*(5ms)=1.1)
+  brown     chi2=  31611.8  BIC-BIC(twopop)=+31549.2  rms/noise=21.34   Brownian D=1.33
+  Q1 slow rate ~ q^2               PASS
+  Q2 fast rate ~ q^2               PASS
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          PASS
+  OVERALL two populations          FAIL
+(103s)
+
+=== simulated fbm (seed 0, 128x128) : fBm alpha=0.449, K=0.0586 um2 s^-a (D*(1ms)=2.64, D*(5ms)=1.09)
+  band      all: G(1)=0.681  G(tau_max)=0.002  sigma(median) 0.00193 (jackknife 0.00193, half-split noise 0.00138)
+  band     q5.5: G(1)=0.868  G(tau_max)=-0.019  sigma(median) 0.00978 (jackknife 0.00544, half-split noise 0.00885)
+  band     q7.5: G(1)=0.859  G(tau_max)=-0.000  sigma(median) 0.00480 (jackknife 0.00411, half-split noise 0.00601)
+  band     q9.5: G(1)=0.838  G(tau_max)=-0.004  sigma(median) 0.00359 (jackknife 0.00352, half-split noise 0.00386)
+  band    q11.5: G(1)=0.795  G(tau_max)=0.012  sigma(median) 0.00360 (jackknife 0.00250, half-split noise 0.00362)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.433 (±0.09 dec)  D_f=9.93 (±0.07 dec)  f_fast=0.24±0.02  rms/noise=1.85
+  band     q7.5 q_eff= 7.64/um: D_s=0.497 (±0.05 dec)  D_f=9.39 (±0.06 dec)  f_fast=0.27±0.02  rms/noise=2.95
+  band     q9.5 q_eff= 9.48/um: D_s=0.414 (±0.04 dec)  D_f=6.67 (±0.06 dec)  f_fast=0.30±0.02  rms/noise=3.81
+  band    q11.5 q_eff=11.53/um: D_s=0.325 (±0.04 dec)  D_f=4.31 (±0.06 dec)  f_fast=0.41±0.03  rms/noise=3.41
+Gamma ~ q^nu :  slow nu = 1.34 ± 0.31   fast nu = 0.73 ± 0.35   (two populations: 2, 2)
+f_fast trend : +0.230 ± 0.085 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  noise inflation (best reduced chi2) = 0.92
+  fbm       chi2=     53.3  BIC-BIC(twopop)=  -900.3  rms/noise=0.90   fBm alpha=0.448, K=0.057 um2 s^-a (D*(1ms)=2.59, D*(5ms)=1.06)
+  twopop    chi2=    949.5  BIC-BIC(twopop)=    +0.0  rms/noise=3.72   two pops D_s=0.43, D_f=7.06 um2/s, f_fast=0.30
+  confined  chi2=   1140.8  BIC-BIC(twopop)=  +191.3  rms/noise=4.16   confined sigma=73 nm, D_cage=1.63, D_escape=0.244 um2/s (cage time 3.31 ms)
+  exchange  chi2=   1714.3  BIC-BIC(twopop)=  +764.8  rms/noise=5.13   exchange D_free=5.44, D_bound=0.0001 um2/s, k_on=60.8, k_off=44.9 1/s (bound 0.58, residence 22.3 ms)
+  brown     chi2=  14590.1  BIC-BIC(twopop)=+13632.3  rms/noise=14.67   Brownian D=0.954
+  Q1 slow rate ~ q^2               FAIL
+  Q2 fast rate ~ q^2               FAIL
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+(206s)
+
+=== simulated confined (seed 0, 128x128) : confined sigma=73 nm, D_cage=1.81, D_escape=0.326 um2/s (cage time 2.93 ms)
+  band      all: G(1)=0.791  G(tau_max)=0.004  sigma(median) 0.00222 (jackknife 0.00222, half-split noise 0.00152)
+  band     q5.5: G(1)=0.953  G(tau_max)=-0.041  sigma(median) 0.01125 (jackknife 0.00593, half-split noise 0.01031)
+  band     q7.5: G(1)=0.952  G(tau_max)=0.004  sigma(median) 0.00532 (jackknife 0.00450, half-split noise 0.00717)
+  band     q9.5: G(1)=0.943  G(tau_max)=0.006  sigma(median) 0.00370 (jackknife 0.00370, half-split noise 0.00422)
+  band    q11.5: G(1)=0.919  G(tau_max)=0.019  sigma(median) 0.00373 (jackknife 0.00277, half-split noise 0.00380)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.199 (±0.07 dec)  D_f=10.5 (±0.03 dec)  f_fast=0.13±0.01  rms/noise=0.59
+  band     q7.5 q_eff= 7.64/um: D_s=0.292 (±0.02 dec)  D_f=6.88 (±0.01 dec)  f_fast=0.26±0.01  rms/noise=0.33
+  band     q9.5 q_eff= 9.48/um: D_s=0.325 (±0.02 dec)  D_f=5.05 (±0.01 dec)  f_fast=0.36±0.01  rms/noise=1.01
+  band    q11.5 q_eff=11.53/um: D_s=0.32 (±0.01 dec)  D_f=3.7 (±0.01 dec)  f_fast=0.50±0.01  rms/noise=0.98
+Gamma ~ q^nu :  slow nu = 2.31 ± 0.22   fast nu = 0.50 ± 0.08   (two populations: 2, 2)
+f_fast trend : +0.617 ± 0.055 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  noise inflation (best reduced chi2) = 1.03
+  confined  chi2=     59.0  BIC-BIC(twopop)= -1879.6  rms/noise=0.93   confined sigma=73 nm, D_cage=1.78, D_escape=0.315 um2/s (cage time 2.97 ms)
+  twopop    chi2=   2003.5  BIC-BIC(twopop)=    +0.0  rms/noise=5.41   two pops D_s=0.458, D_f=6.07 um2/s, f_fast=0.32
+  exchange  chi2=   3060.8  BIC-BIC(twopop)= +1021.9  rms/noise=6.69   exchange D_free=4.11, D_bound=0.0001 um2/s, k_on=40, k_off=38.7 1/s (bound 0.51, residence 25.8 ms)
+  fbm       chi2=   4089.0  BIC-BIC(twopop)= +2011.6  rms/noise=7.65   fBm alpha=0.671, K=0.196 um2 s^-a (D*(1ms)=1.91, D*(5ms)=1.12)
+  brown     chi2=  21616.3  BIC-BIC(twopop)=+18948.9  rms/noise=17.41   Brownian D=1.15
+  Q1 slow rate ~ q^2               PASS
+  Q2 fast rate ~ q^2               FAIL
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+(306s)
+
+=== simulated exchange (seed 0, 128x128) : exchange D_free=4.22, D_bound=0.0001 um2/s, k_on=25.7, k_off=27.5 1/s (bound 0.48, residence 36.4 ms)
+  band      all: G(1)=0.798  G(tau_max)=0.008  sigma(median) 0.00218 (jackknife 0.00218, half-split noise 0.00141)
+  band     q5.5: G(1)=0.967  G(tau_max)=0.002  sigma(median) 0.01227 (jackknife 0.00581, half-split noise 0.01095)
+  band     q7.5: G(1)=0.957  G(tau_max)=0.014  sigma(median) 0.00545 (jackknife 0.00454, half-split noise 0.00653)
+  band     q9.5: G(1)=0.942  G(tau_max)=0.003  sigma(median) 0.00376 (jackknife 0.00373, half-split noise 0.00406)
+  band    q11.5: G(1)=0.912  G(tau_max)=0.018  sigma(median) 0.00392 (jackknife 0.00280, half-split noise 0.00381)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.403 (±0.08 dec)  D_f=4.49 (±0.03 dec)  f_fast=0.36±0.02  rms/noise=0.45
+  band     q7.5 q_eff= 7.64/um: D_s=0.361 (±0.03 dec)  D_f=4.63 (±0.01 dec)  f_fast=0.41±0.01  rms/noise=0.23
+  band     q9.5 q_eff= 9.48/um: D_s=0.273 (±0.02 dec)  D_f=4.51 (±0.01 dec)  f_fast=0.43±0.01  rms/noise=0.73
+  band    q11.5 q_eff=11.53/um: D_s=0.186 (±0.01 dec)  D_f=4.36 (±0.01 dec)  f_fast=0.47±0.01  rms/noise=0.56
+Gamma ~ q^nu :  slow nu = 0.46 ± 0.24   fast nu = 1.88 ± 0.07   (two populations: 2, 2)
+f_fast trend : +0.175 ± 0.021 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  noise inflation (best reduced chi2) = 0.85
+  exchange  chi2=     48.2  BIC-BIC(twopop)=  -584.7  rms/noise=0.85   exchange D_free=4.17, D_bound=0.0001 um2/s, k_on=24.5, k_off=25.7 1/s (bound 0.49, residence 39 ms)
+  twopop    chi2=    632.9  BIC-BIC(twopop)=    +0.0  rms/noise=3.01   two pops D_s=0.247, D_f=4.18 um2/s, f_fast=0.44
+  confined  chi2=   1834.3  BIC-BIC(twopop)= +1201.4  rms/noise=5.26   confined sigma=79 nm, D_cage=1.59, D_escape=0.166 um2/s (cage time 3.89 ms)
+  fbm       chi2=   9663.8  BIC-BIC(twopop)= +9026.8  rms/noise=11.38   fBm alpha=0.680, K=0.224 um2 s^-a (D*(1ms)=2.04, D*(5ms)=1.22)
+  brown     chi2=  26517.5  BIC-BIC(twopop)=+25876.3  rms/noise=18.42   Brownian D=1.41
+  Q1 slow rate ~ q^2               FAIL
+  Q2 fast rate ~ q^2               PASS
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+(410s)

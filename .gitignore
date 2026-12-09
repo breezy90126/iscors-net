@@ -19,3 +19,5 @@ build/
 # IDE
 .vscode/
 .idea/
+twostage_out_*/
+twostage_out_*.zip

@@ -1,12 +1,8 @@
-numpy>=1.24.1
-torch>=2.0.0
-torchvision
-torchaudio
-scikit-image
-tqdm>=4.66.5
-pyqt5==5.15.7
-pyqt5-qt5==5.15.2
-pyqt5-sip==12.11.0
-csbdeep==0.8.1
-matplotlib
-tifffile
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+tifffile>=2023.1
+# optional GPU backend (Colab GPU runtimes have it preinstalled):
+# cupy-cuda12x
+# movies: ffmpeg on PATH for .mp4 (gifs need only Pillow, which matplotlib installs)
+# only for iscors_gamma_alpha_deliverable.ipynb: torch, scikit-learn, gradio, h5py

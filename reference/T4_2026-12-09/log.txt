@@ -1,0 +1,361 @@
+band    all: q_eff = 9.59 rad/um
+band   q5.5: q_eff = 5.80 rad/um
+band   q7.5: q_eff = 7.64 rad/um
+band   q9.5: q_eff = 9.48 rad/um
+band  q11.5: q_eff = 11.53 rad/um
+(without the preprocessing high-pass the all-q q_eff would be 9.02; D9 used that, so absolute D here are ~(ratio)^2 lower)
+backend: GPU: Tesla T4 (15.6 GB), cupy 14.0.1 | CPU processes: 2
+OUT_DIR = /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626
+GPU vs CPU: preprocess max|diff| 5.96e-07, band curves max|diff| 2.54e-08, CONTIN max|dp| 1.28e-08   (float32 movie: ~1e-6 expected)
+  fbm matched       : fBm alpha=0.458, K=0.0629 um2 s^-a (D*(1ms)=2.66, D*(5ms)=1.11)   (rms vs two-pop curve = 4.35 x real noise)
+  confined matched  : confined sigma=72 nm, D_cage=1.78, D_escape=0.393 um2/s (cage time 2.95 ms)   (rms vs two-pop curve = 0.34 x real noise)
+  exchange matched  : exchange D_free=4.41, D_bound=0.0001 um2/s, k_on=27.3, k_off=31.5 1/s (bound 0.46, residence 31.7 ms)   (rms vs two-pop curve = 0.26 x real noise)
+  128 simulations batched, GPU: Tesla T4 (15.6 GB), cupy 14.0.1 ...
+    curves 20/128 (3s)
+    curves 40/128 (6s)
+    curves 60/128 (9s)
+    curves 80/128 (12s)
+    curves 100/128 (14s)
+    curves 120/128 (17s)
+    CONTIN raw done (107s)
+    CONTIN hp done (195s)
+  done (235s)
+
+condition                                  like ours  2 peaks    slow    fast fast share
+twopop (control)                              7/12      9/12    0.242    5.12       0.58
+fbm matched                                   0/12      0/12    0.802    10.5       0.38
+confined matched                             11/12     11/12    0.257    5.12       0.58
+exchange matched                              9/12     10/12    0.228    5.12       0.58
+confined s=40nm Dc=1.0 DL=0.03                0/4       0/4       nan     nan        nan
+confined s=40nm Dc=1.0 DL=0.26                4/4       4/4     0.228    8.26       0.28
+confined s=40nm Dc=5.0 DL=0.03                0/4       0/4       nan     nan        nan
+confined s=40nm Dc=5.0 DL=0.26                0/4       0/4       nan     nan        nan
+confined s=80nm Dc=1.0 DL=0.03                0/4       0/4       nan     nan        nan
+confined s=80nm Dc=1.0 DL=0.26                0/4       0/4       nan     nan        nan
+confined s=80nm Dc=5.0 DL=0.03                0/4       0/4       nan     nan        nan
+confined s=80nm Dc=5.0 DL=0.26                0/4       2/4     0.133    13.3       0.64
+confined s=160nm Dc=1.0 DL=0.03               0/4       0/4       nan     nan        nan
+confined s=160nm Dc=1.0 DL=0.26               0/4       0/4       nan     nan        nan
+confined s=160nm Dc=5.0 DL=0.03               0/4       0/4       nan     nan        nan
+confined s=160nm Dc=5.0 DL=0.26               0/4       0/4       nan     nan        nan
+exchange koff=3 bound=0.4                     0/4       0/4       nan     nan        nan
+exchange koff=3 bound=0.6                     0/4       0/4       nan     nan        nan
+exchange koff=10 bound=0.4                    0/4       0/4       nan     nan        nan
+exchange koff=10 bound=0.6                    0/4       0/4       nan     nan        nan
+exchange koff=30 bound=0.4                    4/4       4/4     0.242    5.12       0.66
+exchange koff=30 bound=0.6                    4/4       4/4     0.228    5.77       0.45
+exchange koff=100 bound=0.4                   0/4       3/4      1.02    8.26       0.34
+exchange koff=100 bound=0.6                   0/4       4/4      0.85    12.6       0.16
+  positive control (two pops) reproduces the signature       PASS
+  fbm: cannot mimic the two-peak signature                   PASS
+  confined: cannot mimic the two-peak signature              FAIL (can mimic)
+  exchange: cannot mimic the two-peak signature              FAIL (can mimic)
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/A_contin_control.png
+part A 236s
+matched fbm      : fBm alpha=0.449, K=0.0586 um2 s^-a (D*(1ms)=2.64, D*(5ms)=1.09)   (rms vs two-pop all-q curve = 4.46 x 0.0023)
+matched confined : confined sigma=73 nm, D_cage=1.81, D_escape=0.326 um2/s (cage time 2.93 ms)   (rms vs two-pop all-q curve = 0.46 x 0.0023)
+matched exchange : exchange D_free=4.22, D_bound=0.0001 um2/s, k_on=25.7, k_off=27.5 1/s (bound 0.48, residence 36.4 ms)   (rms vs two-pop all-q curve = 0.99 x 0.0023)
+
+=== synthetic movie: twopop (seed 0, 160x160x5000) : two pops D_s=0.26, D_f=5 um2/s, f_fast=0.40
+  band      all: G(1)=0.789  G(tau_max)=0.011  sigma(median) 0.00177 (jackknife 0.00164, half-split noise 0.00156)
+  band     q5.5: G(1)=0.958  G(tau_max)=-0.000  sigma(median) 0.00940 (jackknife 0.00413, half-split noise 0.00983)
+  band     q7.5: G(1)=0.953  G(tau_max)=0.006  sigma(median) 0.00372 (jackknife 0.00349, half-split noise 0.00449)
+  band     q9.5: G(1)=0.940  G(tau_max)=0.016  sigma(median) 0.00621 (jackknife 0.00460, half-split noise 0.00580)
+  band    q11.5: G(1)=0.916  G(tau_max)=0.021  sigma(median) 0.00264 (jackknife 0.00251, half-split noise 0.00292)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.225 (±0.12 dec)  D_f=5.13 (±0.02 dec)  f_fast=0.37±0.04  rms/noise=0.18
+  band     q7.5 q_eff= 7.64/um: D_s=0.248 (±0.02 dec)  D_f=4.98 (±0.01 dec)  f_fast=0.39±0.01  rms/noise=0.21
+  band     q9.5 q_eff= 9.48/um: D_s=0.246 (±0.02 dec)  D_f=4.86 (±0.01 dec)  f_fast=0.40±0.01  rms/noise=0.67
+  band    q11.5 q_eff=11.53/um: D_s=0.262 (±0.01 dec)  D_f=5.01 (±0.01 dec)  f_fast=0.40±0.00  rms/noise=0.56
+Gamma ~ q^nu :  slow nu = 2.16 ± 0.14   fast nu = 1.99 ± 0.05   (two populations: 2, 2)
+f_fast trend : +0.032 ± 0.021 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               PASS
+  Q2 fast rate ~ q^2               PASS
+  Q3 f_fast independent of q       PASS
+  Q4 joint multi-band fit          PASS
+  OVERALL two populations          PASS
+  (108s)
+
+=== synthetic movie: twopop (seed 1, 160x160x5000) : two pops D_s=0.26, D_f=5 um2/s, f_fast=0.40
+  band      all: G(1)=0.789  G(tau_max)=0.016  sigma(median) 0.00217 (jackknife 0.00217, half-split noise 0.00148)
+  band     q5.5: G(1)=0.959  G(tau_max)=-0.006  sigma(median) 0.00530 (jackknife 0.00530, half-split noise 0.00456)
+  band     q7.5: G(1)=0.952  G(tau_max)=0.007  sigma(median) 0.00528 (jackknife 0.00408, half-split noise 0.00407)
+  band     q9.5: G(1)=0.940  G(tau_max)=0.018  sigma(median) 0.00299 (jackknife 0.00299, half-split noise 0.00256)
+  band    q11.5: G(1)=0.916  G(tau_max)=0.030  sigma(median) 0.00310 (jackknife 0.00296, half-split noise 0.00243)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.248 (±0.07 dec)  D_f=5.04 (±0.01 dec)  f_fast=0.37±0.02  rms/noise=0.39
+  band     q7.5 q_eff= 7.64/um: D_s=0.272 (±0.03 dec)  D_f=5.06 (±0.01 dec)  f_fast=0.40±0.01  rms/noise=0.59
+  band     q9.5 q_eff= 9.48/um: D_s=0.253 (±0.01 dec)  D_f=4.97 (±0.01 dec)  f_fast=0.40±0.00  rms/noise=0.48
+  band    q11.5 q_eff=11.53/um: D_s=0.271 (±0.01 dec)  D_f=5.04 (±0.01 dec)  f_fast=0.40±0.00  rms/noise=0.59
+Gamma ~ q^nu :  slow nu = 2.13 ± 0.13   fast nu = 1.99 ± 0.04   (two populations: 2, 2)
+f_fast trend : +0.001 ± 0.023 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               PASS
+  Q2 fast rate ~ q^2               PASS
+  Q3 f_fast independent of q       PASS
+  Q4 joint multi-band fit          PASS
+  OVERALL two populations          PASS
+  (203s)
+
+=== synthetic movie: fbm (seed 0, 160x160x5000) : fBm alpha=0.449, K=0.0586 um2 s^-a (D*(1ms)=2.64, D*(5ms)=1.09)
+  band      all: G(1)=0.679  G(tau_max)=0.007  sigma(median) 0.00167 (jackknife 0.00154, half-split noise 0.00146)
+  band     q5.5: G(1)=0.867  G(tau_max)=0.003  sigma(median) 0.00894 (jackknife 0.00413, half-split noise 0.00986)
+  band     q7.5: G(1)=0.861  G(tau_max)=0.007  sigma(median) 0.00358 (jackknife 0.00334, half-split noise 0.00451)
+  band     q9.5: G(1)=0.837  G(tau_max)=0.010  sigma(median) 0.00563 (jackknife 0.00407, half-split noise 0.00545)
+  band    q11.5: G(1)=0.794  G(tau_max)=0.011  sigma(median) 0.00225 (jackknife 0.00208, half-split noise 0.00249)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.564 (±0.05 dec)  D_f=12.2 (±0.06 dec)  f_fast=0.24±0.01  rms/noise=1.32
+  band     q7.5 q_eff= 7.64/um: D_s=0.476 (±0.04 dec)  D_f=8.94 (±0.06 dec)  f_fast=0.26±0.02  rms/noise=3.84
+  band     q9.5 q_eff= 9.48/um: D_s=0.374 (±0.05 dec)  D_f=5.75 (±0.07 dec)  f_fast=0.34±0.03  rms/noise=2.73
+  band    q11.5 q_eff=11.53/um: D_s=0.359 (±0.04 dec)  D_f=4.57 (±0.05 dec)  f_fast=0.39±0.02  rms/noise=4.26
+Gamma ~ q^nu :  slow nu = 1.32 ± 0.19   fast nu = 0.54 ± 0.25   (two populations: 2, 2)
+f_fast trend : +0.236 ± 0.051 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               FAIL
+  Q2 fast rate ~ q^2               FAIL
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+  (294s)
+
+=== synthetic movie: fbm (seed 1, 160x160x5000) : fBm alpha=0.449, K=0.0586 um2 s^-a (D*(1ms)=2.64, D*(5ms)=1.09)
+  band      all: G(1)=0.679  G(tau_max)=0.011  sigma(median) 0.00198 (jackknife 0.00198, half-split noise 0.00134)
+  band     q5.5: G(1)=0.870  G(tau_max)=0.002  sigma(median) 0.00549 (jackknife 0.00549, half-split noise 0.00367)
+  band     q7.5: G(1)=0.859  G(tau_max)=0.008  sigma(median) 0.00519 (jackknife 0.00409, half-split noise 0.00424)
+  band     q9.5: G(1)=0.837  G(tau_max)=0.011  sigma(median) 0.00276 (jackknife 0.00276, half-split noise 0.00235)
+  band    q11.5: G(1)=0.795  G(tau_max)=0.019  sigma(median) 0.00269 (jackknife 0.00240, half-split noise 0.00184)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.571 (±0.05 dec)  D_f=13.1 (±0.06 dec)  f_fast=0.23±0.01  rms/noise=2.43
+  band     q7.5 q_eff= 7.64/um: D_s=0.471 (±0.04 dec)  D_f=8.24 (±0.06 dec)  f_fast=0.28±0.02  rms/noise=2.38
+  band     q9.5 q_eff= 9.48/um: D_s=0.38 (±0.04 dec)  D_f=6.1 (±0.05 dec)  f_fast=0.33±0.02  rms/noise=4.24
+  band    q11.5 q_eff=11.53/um: D_s=0.38 (±0.03 dec)  D_f=5.29 (±0.05 dec)  f_fast=0.37±0.02  rms/noise=4.24
+Gamma ~ q^nu :  slow nu = 1.39 ± 0.18   fast nu = 0.67 ± 0.25   (two populations: 2, 2)
+f_fast trend : +0.248 ± 0.038 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               FAIL
+  Q2 fast rate ~ q^2               FAIL
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+  (386s)
+
+=== synthetic movie: confined (seed 0, 160x160x5000) : confined sigma=73 nm, D_cage=1.81, D_escape=0.326 um2/s (cage time 2.93 ms)
+  band      all: G(1)=0.790  G(tau_max)=0.013  sigma(median) 0.00175 (jackknife 0.00171, half-split noise 0.00144)
+  band     q5.5: G(1)=0.953  G(tau_max)=-0.011  sigma(median) 0.00970 (jackknife 0.00486, half-split noise 0.01079)
+  band     q7.5: G(1)=0.953  G(tau_max)=0.013  sigma(median) 0.00405 (jackknife 0.00383, half-split noise 0.00548)
+  band     q9.5: G(1)=0.943  G(tau_max)=0.022  sigma(median) 0.00628 (jackknife 0.00448, half-split noise 0.00584)
+  band    q11.5: G(1)=0.919  G(tau_max)=0.018  sigma(median) 0.00238 (jackknife 0.00223, half-split noise 0.00273)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.279 (±0.05 dec)  D_f=11.4 (±0.03 dec)  f_fast=0.15±0.01  rms/noise=0.23
+  band     q7.5 q_eff= 7.64/um: D_s=0.314 (±0.02 dec)  D_f=7.04 (±0.01 dec)  f_fast=0.26±0.00  rms/noise=0.36
+  band     q9.5 q_eff= 9.48/um: D_s=0.321 (±0.02 dec)  D_f=4.88 (±0.02 dec)  f_fast=0.37±0.01  rms/noise=0.81
+  band    q11.5 q_eff=11.53/um: D_s=0.341 (±0.01 dec)  D_f=3.81 (±0.01 dec)  f_fast=0.49±0.00  rms/noise=0.91
+Gamma ~ q^nu :  slow nu = 2.23 ± 0.11   fast nu = 0.48 ± 0.06   (two populations: 2, 2)
+f_fast trend : +0.588 ± 0.043 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               PASS
+  Q2 fast rate ~ q^2               FAIL
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+  (482s)
+
+=== synthetic movie: confined (seed 1, 160x160x5000) : confined sigma=73 nm, D_cage=1.81, D_escape=0.326 um2/s (cage time 2.93 ms)
+  band      all: G(1)=0.791  G(tau_max)=0.016  sigma(median) 0.00226 (jackknife 0.00226, half-split noise 0.00146)
+  band     q5.5: G(1)=0.954  G(tau_max)=-0.010  sigma(median) 0.00632 (jackknife 0.00632, half-split noise 0.00396)
+  band     q7.5: G(1)=0.952  G(tau_max)=0.015  sigma(median) 0.00560 (jackknife 0.00470, half-split noise 0.00468)
+  band     q9.5: G(1)=0.943  G(tau_max)=0.023  sigma(median) 0.00298 (jackknife 0.00298, half-split noise 0.00250)
+  band    q11.5: G(1)=0.920  G(tau_max)=0.026  sigma(median) 0.00284 (jackknife 0.00255, half-split noise 0.00200)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.305 (±0.04 dec)  D_f=11.6 (±0.02 dec)  f_fast=0.15±0.01  rms/noise=0.37
+  band     q7.5 q_eff= 7.64/um: D_s=0.328 (±0.02 dec)  D_f=7.08 (±0.01 dec)  f_fast=0.27±0.01  rms/noise=0.59
+  band     q9.5 q_eff= 9.48/um: D_s=0.321 (±0.01 dec)  D_f=4.98 (±0.01 dec)  f_fast=0.37±0.00  rms/noise=0.68
+  band    q11.5 q_eff=11.53/um: D_s=0.351 (±0.01 dec)  D_f=3.91 (±0.01 dec)  f_fast=0.48±0.01  rms/noise=0.88
+Gamma ~ q^nu :  slow nu = 2.20 ± 0.10   fast nu = 0.48 ± 0.11   (two populations: 2, 2)
+f_fast trend : +0.557 ± 0.028 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               PASS
+  Q2 fast rate ~ q^2               FAIL
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+  (578s)
+
+=== synthetic movie: exchange (seed 0, 160x160x5000) : exchange D_free=4.22, D_bound=0.0001 um2/s, k_on=25.7, k_off=27.5 1/s (bound 0.48, residence 36.4 ms)
+  band      all: G(1)=0.798  G(tau_max)=0.015  sigma(median) 0.00160 (jackknife 0.00157, half-split noise 0.00150)
+  band     q5.5: G(1)=0.967  G(tau_max)=0.025  sigma(median) 0.00982 (jackknife 0.00461, half-split noise 0.01068)
+  band     q7.5: G(1)=0.958  G(tau_max)=0.022  sigma(median) 0.00392 (jackknife 0.00352, half-split noise 0.00527)
+  band     q9.5: G(1)=0.941  G(tau_max)=0.018  sigma(median) 0.00592 (jackknife 0.00441, half-split noise 0.00554)
+  band    q11.5: G(1)=0.913  G(tau_max)=0.015  sigma(median) 0.00263 (jackknife 0.00255, half-split noise 0.00291)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.596 (±0.05 dec)  D_f=5.23 (±0.04 dec)  f_fast=0.33±0.02  rms/noise=0.16
+  band     q7.5 q_eff= 7.64/um: D_s=0.402 (±0.02 dec)  D_f=4.72 (±0.01 dec)  f_fast=0.40±0.01  rms/noise=0.21
+  band     q9.5 q_eff= 9.48/um: D_s=0.272 (±0.02 dec)  D_f=4.44 (±0.01 dec)  f_fast=0.44±0.01  rms/noise=0.67
+  band    q11.5 q_eff=11.53/um: D_s=0.198 (±0.01 dec)  D_f=4.44 (±0.01 dec)  f_fast=0.47±0.00  rms/noise=0.50
+Gamma ~ q^nu :  slow nu = 0.32 ± 0.11   fast nu = 1.84 ± 0.05   (two populations: 2, 2)
+f_fast trend : +0.201 ± 0.020 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               FAIL
+  Q2 fast rate ~ q^2               PASS
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+  (674s)
+
+=== synthetic movie: exchange (seed 1, 160x160x5000) : exchange D_free=4.22, D_bound=0.0001 um2/s, k_on=25.7, k_off=27.5 1/s (bound 0.48, residence 36.4 ms)
+  band      all: G(1)=0.799  G(tau_max)=0.019  sigma(median) 0.00231 (jackknife 0.00231, half-split noise 0.00167)
+  band     q5.5: G(1)=0.968  G(tau_max)=0.020  sigma(median) 0.00597 (jackknife 0.00597, half-split noise 0.00444)
+  band     q7.5: G(1)=0.957  G(tau_max)=0.021  sigma(median) 0.00540 (jackknife 0.00417, half-split noise 0.00432)
+  band     q9.5: G(1)=0.941  G(tau_max)=0.019  sigma(median) 0.00293 (jackknife 0.00293, half-split noise 0.00252)
+  band    q11.5: G(1)=0.913  G(tau_max)=0.025  sigma(median) 0.00303 (jackknife 0.00278, half-split noise 0.00234)
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.621 (±0.03 dec)  D_f=5.24 (±0.02 dec)  f_fast=0.32±0.02  rms/noise=0.42
+  band     q7.5 q_eff= 7.64/um: D_s=0.418 (±0.02 dec)  D_f=4.79 (±0.01 dec)  f_fast=0.40±0.01  rms/noise=0.66
+  band     q9.5 q_eff= 9.48/um: D_s=0.275 (±0.01 dec)  D_f=4.52 (±0.01 dec)  f_fast=0.44±0.00  rms/noise=0.55
+  band    q11.5 q_eff=11.53/um: D_s=0.209 (±0.01 dec)  D_f=4.46 (±0.01 dec)  f_fast=0.47±0.00  rms/noise=0.59
+Gamma ~ q^nu :  slow nu = 0.39 ± 0.09   fast nu = 1.82 ± 0.06   (two populations: 2, 2)
+f_fast trend : +0.208 ± 0.040 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               FAIL
+  Q2 fast rate ~ q^2               PASS
+  Q3 f_fast independent of q       FAIL
+  Q4 joint multi-band fit          FAIL
+  OVERALL two populations          FAIL
+  (772s)
+
+B0 test validity on synthetic movies: PASS   {'twopop': ['PASS', 'PASS'], 'fbm': ['FAIL', 'FAIL'], 'confined': ['FAIL', 'FAIL'], 'exchange': ['FAIL', 'FAIL']}
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/B1_sim_q.png
+zip on Drive: /content/drive/MyDrive/iscors_test/iSCORS_map_analysis.zip
+[load] COBRI_rarw_video.tif: frames [0,5000)  binned (5000, 320, 320)
+nucleus 38643 px; eroded by 20 px for the bands: 26846 px  (115s)
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/data_mask.png
+  band      all: G(1)=0.728  G(tau_max)=0.014  sigma(median) 0.00412 (jackknife 0.00279, half-split noise 0.00356)
+  band     q5.5: G(1)=0.908  G(tau_max)=0.030  sigma(median) 0.00630 (jackknife 0.00619, half-split noise 0.00390)
+  band     q7.5: G(1)=0.936  G(tau_max)=0.009  sigma(median) 0.00467 (jackknife 0.00368, half-split noise 0.00639)
+  band     q9.5: G(1)=0.932  G(tau_max)=0.021  sigma(median) 0.00524 (jackknife 0.00401, half-split noise 0.00555)
+  band    q11.5: G(1)=0.912  G(tau_max)=0.019  sigma(median) 0.00397 (jackknife 0.00359, half-split noise 0.00367)
+band curves 74s
+  CONTIN    all lam=1e-04: peaks [1.77000e-01 2.83100e+00 3.02958e+02] mass [0.3  0.23 0.04] white 0.07 resid 0.00484
+  CONTIN    all lam=1e-03: peaks [1.77000e-01 3.79100e+00 3.02958e+02] mass [0.24 0.22 0.05] white 0.08 resid 0.00490
+  CONTIN    all lam=1e-02: peaks [1.77000e-01 4.38700e+00 3.02958e+02] mass [0.21 0.22 0.01] white 0.20 resid 0.00508
+  CONTIN   q5.5 lam=1e-04: peaks [0.491 9.105] mass [0.47 0.43] white 0.06 resid 0.01947
+  CONTIN   q5.5 lam=1e-03: peaks [0.491 9.105] mass [0.38 0.37] white 0.06 resid 0.01964
+  CONTIN   q5.5 lam=1e-02: peaks [0.424 9.105] mass [0.29 0.3 ] white 0.05 resid 0.01998
+  CONTIN   q7.5 lam=1e-04: peaks [1.0000e-02 4.2400e-01 4.3870e+00 1.8896e+01] mass [0.01 0.23 0.23 0.1 ] white 0.01 resid 0.00498
+  CONTIN   q7.5 lam=1e-03: peaks [0.317 5.077] mass [0.22 0.2 ] white 0.01 resid 0.00501
+  CONTIN   q7.5 lam=1e-02: peaks [0.317 5.875] mass [0.2  0.19] white 0.02 resid 0.00504
+  CONTIN   q9.5 lam=1e-04: peaks [ 0.204  2.446 12.193] mass [0.39 0.26 0.14] white 0.00 resid 0.00504
+  CONTIN   q9.5 lam=1e-03: peaks [0.204 2.831] mass [0.32 0.23] white 0.00 resid 0.00523
+  CONTIN   q9.5 lam=1e-02: peaks [0.204 4.387] mass [0.25 0.2 ] white 0.00 resid 0.00559
+  CONTIN  q11.5 lam=1e-04: peaks [ 0.132  1.179  6.799 60.778] mass [0.31 0.25 0.18 0.03] white 0.00 resid 0.00507
+  CONTIN  q11.5 lam=1e-03: peaks [ 0.132  1.578 81.393] mass [0.25 0.21 0.02] white 0.00 resid 0.00520
+  CONTIN  q11.5 lam=1e-02: peaks [0.132 2.446] mass [0.2  0.19] white 0.00 resid 0.00535
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/B2_real_contin_bands.png
+per-band free two-population fits (SE = max of block jackknife and curvature):
+  band     q5.5 q_eff= 5.80/um: D_s=0.506 (±0.08 dec)  D_f=9.49 (±0.05 dec)  f_fast=0.34±0.02  rms/noise=2.47
+  band     q7.5 q_eff= 7.64/um: D_s=0.512 (±0.04 dec)  D_f=8.57 (±0.03 dec)  f_fast=0.31±0.01  rms/noise=2.21
+  band     q9.5 q_eff= 9.48/um: D_s=0.328 (±0.05 dec)  D_f=6.1 (±0.04 dec)  f_fast=0.34±0.01  rms/noise=3.12
+  band    q11.5 q_eff=11.53/um: D_s=0.23 (±0.05 dec)  D_f=4.32 (±0.04 dec)  f_fast=0.36±0.02  rms/noise=3.80
+Gamma ~ q^nu :  slow nu = 0.50 ± 0.42   fast nu = 0.74 ± 0.28   (two populations: 2, 2)
+f_fast trend : +0.055 ± 0.058 per decade of q^2 (two populations: 0)
+joint multi-band fits (shared physical parameters, free amplitude per band):
+  Q1 slow rate ~ q^2               FAIL
+  Q2 fast rate ~ q^2               FAIL
+  Q3 f_fast independent of q       PASS
+  Q4 joint multi-band fit          PASS
+  OVERALL two populations          FAIL
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/B2_real_q.png
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/B2_real_joint_fits.png
+  band      all: G(1)=0.734  G(tau_max)=0.014  sigma(median) 0.00314 (jackknife 0.00241, half-split noise 0.00212)
+
+--- whole nucleus (38643 px), RECON_TAUS (D9 lags): half-split noise 0.00212 ---
+  CONTIN lam=1e-04: peaks [0.236 4.387] mass [0.28 0.23]
+  CONTIN lam=1e-03: peaks [0.236 5.077] mass [0.22 0.21]
+  CONTIN lam=1e-02: peaks [0.236 4.387] mass [0.17 0.2 ]
+  CONTIN signature like the D9 result: False  (slow 0.236, fast 4.39)
+  C verdict (RECON_TAUS (D9 lags)): INCONCLUSIVE
+
+--- whole nucleus (38643 px), TAUS (to 1024): half-split noise 0.00212 ---
+  CONTIN lam=1e-04: peaks [0.177 2.446] mass [0.29 0.21]
+  CONTIN lam=1e-03: peaks [0.177 3.276] mass [0.24 0.21]
+  CONTIN lam=1e-02: peaks [0.177 4.387] mass [0.21 0.21]
+  CONTIN signature like the D9 result: False  (slow 0.177, fast 2.45)
+  C verdict (TAUS (to 1024)): INCONCLUSIVE
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/C_whole_nucleus.png
+part C 44s
+| | test | measured | result |
+|---|---|---|---|
+| A0 | positive control reproduces the two-peak signature | 7/12 | **PASS** |
+| A1 | fbm: cannot mimic the two-peak CONTIN signature | matched 0/12, scan max 0% | **PASS** |
+| A2 | confined: cannot mimic the two-peak CONTIN signature | matched 11/12, scan max 100% | **FAIL (can mimic)** |
+| A3 | exchange: cannot mimic the two-peak CONTIN signature | matched 9/12, scan max 100% | **FAIL (can mimic)** |
+| B0 | q test separates the models on synthetic movies | twopop: PASS/PASS; fbm: FAIL/FAIL; confined: FAIL/FAIL; exchange: FAIL/FAIL | **PASS** |
+| Q1 | slow rate ~ q^2 | nu_slow = 0.50 ± 0.42 | **FAIL** |
+| Q2 | fast rate ~ q^2 | nu_fast = 0.74 ± 0.28 | **FAIL** |
+| Q3 | f_fast independent of q | +0.055 ± 0.058 /dec q^2 | **PASS** |
+| Q4 | joint 4-band fit: alternatives dBIC > +10 | fbm +294, confined +59, exchange +57, brown +1304 | **PASS** |
+| Q | OVERALL two populations (q test, real movie) |  | **FAIL** |
+| C | whole nucleus model comparison, RECON_TAUS (D9 lags) | fbm +0, confined +0, exchange +23, brown +223 | **INCONCLUSIVE** |
+| C | whole nucleus model comparison, TAUS (to 1024) | fbm -2, confined +2, exchange +3, brown +316 | **INCONCLUSIVE** |
+
+**Real-movie per-band two-population fits**
+
+| band | q_eff [1/um] | D_slow [um^2/s] | D_fast [um^2/s] | f_fast | rms/noise |
+|---|---|---|---|---|---|
+| q5.5 | 5.80 | 0.506 (±0.08 dec) | 9.49 (±0.05 dec) | 0.34 ± 0.02 | 2.47 |
+| q7.5 | 7.64 | 0.512 (±0.04 dec) | 8.57 (±0.03 dec) | 0.31 ± 0.01 | 2.21 |
+| q9.5 | 9.48 | 0.328 (±0.05 dec) | 6.1 (±0.04 dec) | 0.34 ± 0.01 | 3.12 |
+| q11.5 | 11.53 | 0.23 (±0.05 dec) | 4.32 (±0.04 dec) | 0.36 ± 0.02 | 3.80 |
+
+**Joint 4-band fits (real movie)**
+
+| model | dBIC vs two pops | rms/noise per band | parameters |
+|---|---|---|---|
+| twopop | +0.0 | 3.91, 3.78, 3.46, 5.07 | two pops D_s=0.278, D_f=5.88 um2/s, f_fast=0.34 |
+| exchange | +57.3 | 7.02, 4.74, 3.36, 7.21 | exchange D_free=6.14, D_bound=0.0001 um2/s, k_on=55.3, k_off=37 1/s (bound 0.60, residence 27 ms) |
+| confined | +58.9 | 5.19, 5.35, 6.03, 6.71 | confined sigma=63 nm, D_cage=1.15, D_escape=0.0898 um2/s (cage time 3.39 ms) |
+| fbm | +293.6 | 9.06, 11.90, 10.06, 9.70 | fBm alpha=0.577, K=0.0989 um2 s^-a (D*(1ms)=1.84, D*(5ms)=0.931) |
+| brown | +1304.0 | 13.24, 18.01, 21.31, 25.76 | Brownian D=1.11 |
+
+noise inflation applied before dBIC: 18.90 (B), RECON_TAUS (D9 lags): 8.04, TAUS (to 1024): 7.93 (C)
+zipped: /content/twostage_q_test_outputs.zip
+populations (joint 4-band fit): D_slow 0.278, D_fast 5.88 um^2/s, f_fast 0.34; white 0.25; tau ~ 196 / 9 frames  (q-test verdict: FAIL)
+Wiener band purity (expected): slow 89%, fast 62%
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/twostage_wiener_filters.png
+Wiener pass done (24s, GPU: Tesla T4 (15.6 GB), cupy 14.0.1)
+fast-population fraction map: median 0.34; half1 vs half2 r = 0.19 (>0.5 = pattern is real)
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/twostage_movie_maps.png
+[movie] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/twostage_slow_band.mp4, /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/twostage_slow_band.gif
+[movie] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/twostage_fast_share.mp4, /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/twostage_fast_share.gif
+[movie] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/twostage_q_bands.mp4, /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/twostage_q_bands.gif
+zipped (with movies): /content/twostage_q_test_outputs.zip   (207s)
+DDM crop: 142x142 px at (y=99, x=84)  = 11.9 um;  q step 0.527 rad/um
+mode ACFs: 5064 modes, T_eff 3500  (6s, GPU: Tesla T4 (15.6 GB), cupy 14.0.1)
+  band   q5.5: q_eff kernel 5.80  vs  measured-spectrum 5.98 rad/um
+  band   q7.5: q_eff kernel 7.64  vs  measured-spectrum 7.76 rad/um
+  band   q9.5: q_eff kernel 9.48  vs  measured-spectrum 9.54 rad/um
+  band  q11.5: q_eff kernel 11.53  vs  measured-spectrum 11.37 rad/um
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/ddm_spectrum_check.png
+13 rings r3.4..r13.0 rad/um
+  band     r3.4 q_eff= 3.53/um: D_s=1.11 (±0.27 dec)  D_f=36.4 (±0.31 dec)  f_fast=0.29±0.08  rms/noise=1.72
+  band     r4.2 q_eff= 4.31/um: D_s=0.647 (±0.18 dec)  D_f=19 (±0.11 dec)  f_fast=0.23±0.04  rms/noise=1.21
+  band     r5.0 q_eff= 5.08/um: D_s=0.491 (±0.11 dec)  D_f=13.4 (±0.09 dec)  f_fast=0.23±0.03  rms/noise=0.80
+  band     r5.8 q_eff= 5.86/um: D_s=0.648 (±0.11 dec)  D_f=11.9 (±0.08 dec)  f_fast=0.28±0.04  rms/noise=0.67
+  band     r6.6 q_eff= 6.64/um: D_s=0.542 (±0.08 dec)  D_f=10.3 (±0.05 dec)  f_fast=0.29±0.03  rms/noise=0.53
+  band     r7.4 q_eff= 7.40/um: D_s=0.617 (±0.05 dec)  D_f=9.01 (±0.05 dec)  f_fast=0.29±0.02  rms/noise=0.70
+  band     r8.2 q_eff= 8.22/um: D_s=0.421 (±0.03 dec)  D_f=8.62 (±0.03 dec)  f_fast=0.27±0.01  rms/noise=1.17
+  band     r9.0 q_eff= 9.01/um: D_s=0.305 (±0.04 dec)  D_f=6.43 (±0.03 dec)  f_fast=0.31±0.02  rms/noise=0.83
+  band     r9.8 q_eff= 9.81/um: D_s=0.253 (±0.10 dec)  D_f=5.51 (±0.04 dec)  f_fast=0.34±0.02  rms/noise=0.77
+  band    r10.6 q_eff=10.60/um: D_s=0.269 (±0.04 dec)  D_f=5.06 (±0.04 dec)  f_fast=0.35±0.02  rms/noise=1.35
+  band    r11.4 q_eff=11.39/um: D_s=0.246 (±0.05 dec)  D_f=4.65 (±0.04 dec)  f_fast=0.36±0.02  rms/noise=1.59
+  band    r12.2 q_eff=12.17/um: D_s=0.202 (±0.05 dec)  D_f=4.02 (±0.04 dec)  f_fast=0.36±0.02  rms/noise=1.42
+  band    r13.0 q_eff=12.95/um: D_s=0.0939 (±0.09 dec)  D_f=2.48 (±0.06 dec)  f_fast=0.37±0.04  rms/noise=0.92
+slow : Gamma ~ q^nu, nu = 0.28 ± 0.26  |  Gamma = D q^2 + k: D = 0.0314 ± 0.044 um^2/s, k = 22.5 ± 4.3 1/s (q-independent share at q=9: 90%)  [13 rings]  chi2 power-law 43.0 vs D q^2 + k 47.5  -> power law Gamma ~ q^0.3 fits better
+fast : Gamma ~ q^nu, nu = 0.33 ± 0.14  |  Gamma = D q^2 + k: D = 0.771 ± 0.52 um^2/s, k = 449 ± 49 1/s (q-independent share at q=9: 88%)  [13 rings]  chi2 power-law 15.9 vs D q^2 + k 19.6  -> Gamma ~ q^0.3 and D q^2 + k fit equally well over this q range (cannot tell directed motion from in-place decay here)
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/ddm_gamma_q.png
+[fig] /content/drive/MyDrive/iscors_test/twostage_q_test/20261209_0626/ddm_ring_fits.png
+| population | nu (Gamma ~ q^nu) | D [um^2/s] (Gamma = D q^2 + k) | k [1/s] | q-indep. share at q=9 | reading |
+|---|---|---|---|---|---|
+| slow | 0.28 ± 0.26 | 0.0314 ± 0.044 | 22.5 ± 4.3 | 90% | power law Gamma ~ q^0.3 fits better |
+| fast | 0.33 ± 0.14 | 0.771 ± 0.52 | 449 ± 49 | 88% | Gamma ~ q^0.3 and D q^2 + k fit equally well over this q range (cannot tell directed motion from in-place decay here) |

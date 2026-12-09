@@ -57,6 +57,12 @@ def isf(q2, t, m):
         return f * np.exp(-m['Df'] * q2 * t) + (1 - f) * np.exp(-m['Ds'] * q2 * t)
     if k == 'fbm':
         return np.exp(-m['K'] * q2 * t ** m['alpha'])
+    if k == 'twopop_k':                  # two populations, each rate = D q^2 + k (q-independent part)
+        f = m['f']
+        return (f * np.exp(-(m['Df'] * q2 + m['kf']) * t) + (1 - f) * np.exp(-(m['Ds'] * q2 + m['ks']) * t))
+    if k == 'twopop_nu':                 # two populations, rate = D q_ref^2 (q/q_ref)^nu (shared nu)
+        f = m['f']; sc_ = (q2 / Q2_REF) ** (m['nu'] / 2) * Q2_REF
+        return f * np.exp(-m['Df'] * sc_ * t) + (1 - f) * np.exp(-m['Ds'] * sc_ * t)
     if k == 'confined':
         s2 = m['sigma'] ** 2
         return np.exp(-q2 * s2 * (1 - np.exp(-t * m['Dc'] / s2)) - m['DL'] * q2 * t)
@@ -80,6 +86,11 @@ def describe(m):
     if k == 'fbm':
         return (f"fBm alpha={m['alpha']:.3f}, K={m['K']:.3g} um2 s^-a "
                 f"(D*(1ms)={m['K'] * 1e-3 ** (m['alpha'] - 1):.3g}, D*(5ms)={m['K'] * 5e-3 ** (m['alpha'] - 1):.3g})")
+    if k == 'twopop_k':
+        return (f"two pops + q-independent rates: D_s={m['Ds']:.3g}, D_f={m['Df']:.3g} um2/s, f_fast={m['f']:.2f}, "
+                f"k_s={m['ks']:.3g}, k_f={m['kf']:.3g} 1/s")
+    if k == 'twopop_nu':
+        return f"two pops, Gamma ~ q^nu: D_s(q=9)={m['Ds']:.3g}, D_f(q=9)={m['Df']:.3g}, f_fast={m['f']:.2f}, nu={m['nu']:.2f}"
     if k == 'confined':
         tau = m['sigma'] ** 2 / m['Dc']
         return (f"confined sigma={m['sigma'] * 1e3:.0f} nm, D_cage={m['Dc']:.3g}, D_escape={m['DL']:.3g} um2/s "
@@ -94,6 +105,9 @@ def describe(m):
 # parameterisation for fitting: unconstrained box coordinates -> model dict
 SPECS = {
     'brown':    (('log10 D',), (-3.0,), (3.0,)),
+    'twopop_k': (('log10 D_s', 'log10 D_f/D_s', 'f_fast', 'log10 k_s', 'log10 k_f'),
+                 (-3.0, 0.3, 0.02, -2.0, -2.0), (2.0, 4.0, 0.98, 3.0, 4.0)),
+    'twopop_nu': (('log10 D_s(q=9)', 'log10 D_f/D_s', 'f_fast', 'nu'), (-3.0, 0.3, 0.02, 0.0), (2.0, 4.0, 0.98, 3.0)),
     'twopop':   (('log10 D_s', 'log10 D_f/D_s', 'f_fast'), (-3.0, 0.3, 0.02), (2.0, 4.0, 0.98)),
     'fbm':      (('log10 D*(1ms)', 'alpha'), (-3.0, 0.05), (3.0, 1.3)),
     'confined': (('log10 sigma[um]', 'log10 D_cage', 'log10 D_escape'), (-2.3, -2.0, -5.0), (0.0, 3.0, 1.0)),
@@ -102,6 +116,8 @@ SPECS = {
     'exchange': (('log10 D_free', 'log10 k_on', 'log10 k_off'), (-1.0, -1.0, -1.0), (3.0, 4.0, 4.0)),
 }
 FIT_MODELS = ('twopop', 'fbm', 'confined', 'exchange', 'brown')
+EXT_MODELS = ('twopop_k', 'twopop_nu')
+Q2_REF = 81.0                            # um^-2 (q = 9 rad/um), reference for twopop_nu
 
 
 def theta_to_model(kind, th):
@@ -110,6 +126,10 @@ def theta_to_model(kind, th):
         return dict(kind=kind, D=10 ** th[0])
     if kind == 'twopop':
         return dict(kind=kind, Ds=10 ** th[0], Df=10 ** (th[0] + th[1]), f=float(th[2]))
+    if kind == 'twopop_k':
+        return dict(kind=kind, Ds=10 ** th[0], Df=10 ** (th[0] + th[1]), f=float(th[2]), ks=10 ** th[3], kf=10 ** th[4])
+    if kind == 'twopop_nu':
+        return dict(kind=kind, Ds=10 ** th[0], Df=10 ** (th[0] + th[1]), f=float(th[2]), nu=float(th[3]))
     if kind == 'fbm':
         a = float(th[1])
         return dict(kind=kind, alpha=a, K=10 ** th[0] * 1e-3 ** (1 - a))

@@ -5,3 +5,4 @@ tifffile>=2023.1
 # optional GPU backend (Colab GPU runtimes have it preinstalled):
 # cupy-cuda12x
 # movies: ffmpeg on PATH for .mp4 (gifs need only Pillow, which matplotlib installs)
+# only for iscors_gamma_alpha_deliverable.ipynb: torch, scikit-learn, gradio, h5py

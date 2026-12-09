@@ -19,6 +19,11 @@
 
 `xpu.py` 是陣列後端，有 CUDA GPU 時用 CuPy，否則用 numpy，演算法相同。模型擬合留在 CPU，用多核平行。
 
+## 單一 D* 的 γ/α 擬合與 GEVD/ICA（保留）
+
+`iscors_gamma_alpha_deliverable.ipynb` 是較早的經典逐 pixel 分析：擬合 G(τ) = A / (1 + γτ^α)，得到單一 D*（1/γ）與 α 地圖，用來重現論文，另外做可靠度軸（GEVD）、ICA 分解，並附 Gradio 檢視器。用到的模組是 `iscors/gamma_alpha.py`（GPU 批次擬合與串流 ACF，需要 torch）和 `iscors/gamma_alpha_ref.py`（scipy 的 CPU 參考實作）。
+這本 notebook 不在上面的 P(D)／q 推論鏈裡，但它是「單一 D* 不夠」這個出發點的對照組。它需要的套件（torch、scikit-learn、gradio、h5py）會在 notebook 第一格安裝。
+
 ## 怎麼跑
 
 **Colab（建議）**：開 `iscors_pipeline.ipynb`，執行階段選 T4 GPU，然後全部執行。資料會自動下載。2026-12-09 在 T4 上主流程約 25 分鐘，加上動畫與 DDM 約 40 分鐘；純 CPU 會慢上數倍。
@@ -55,5 +60,5 @@ python tests/test_core.py                # numpy 單元檢查
 以下程式不在目前的推論鏈上，沒有放進這個 repo，原本的分支都還在：
 
 - 深度學習線（U-Net、PISSL、訓練腳本、STICS/χ4）：`legacy/deep-learning-stics`、PR #1 的分支。
-- one-shot 診斷 D1–D10 的 notebook 產生器、舊版 D11 補丁、D6b／D7／D8／D10 補丁、subdiffusion 單獨對照（已併入 A 部分的 fBm）、Laplace／finite-T 的 α 投影實驗、單一 D* 的 γ/α 擬合與 GEVD/ICA deliverable：PR #2 的分支 `claude/project-thread-g1ct9j` 和它的基底 `claude/project-thread-lxqion`。
+- one-shot 診斷 D1–D10 的 notebook 產生器、舊版 D11 補丁、D6b／D7／D8／D10 補丁、subdiffusion 單獨對照（已併入 A 部分的 fBm）、Laplace／finite-T 的 α 投影實驗：PR #2 的分支 `claude/project-thread-g1ct9j` 和它的基底 `claude/project-thread-lxqion`。
 - 所有 `patch_*.py` 補丁格：內容已併入 `wiener.py`（影片）、`ddm.py`（DDM）和 `Run.qtest_real`（延伸擬合）。

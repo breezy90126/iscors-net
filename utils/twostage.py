@@ -36,6 +36,7 @@ import math
 import numpy as np
 
 from . import ipsf_kernel as ik
+from . import xpu
 
 try:                                           # scipy only for the real-data preprocessing blur
     from scipy.ndimage import gaussian_filter as _sp_gauss
@@ -226,10 +227,24 @@ def fit_model(kind, pipes, gs, sigs, n_rand=40, n_refine=3, n_iter=250, seed=0, 
                 text=describe(m))
 
 
-def compare_models(pipes, gs, sigs, kinds=FIT_MODELS, seed=0, verbose=True):
+def _pmap(fn, args, procs):
+    """map over a fork Pool (fits are CPU work; children never touch the GPU)."""
+    if procs and procs > 1 and len(args) > 1:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(min(procs, len(args))) as pool:
+            return pool.starmap(fn, args)
+    return [fn(*a) for a in args]
+
+
+def _fit_kw(kind, pipes, gs, sigs, seed, x0, n_iter):
+    return fit_model(kind, pipes, gs, sigs, seed=seed, x0=x0, n_iter=n_iter)
+
+
+def compare_models(pipes, gs, sigs, kinds=FIT_MODELS, seed=0, verbose=True, procs=1):
     """Fit every model; noise inflated by sqrt(min reduced chi2) when the best model is > 1
     (so systematics common to all models do not blow up the Delta BIC). Returns dict."""
-    fits = {k: fit_model(k, pipes, gs, sigs, seed=seed) for k in kinds}
+    fl = _pmap(_fit_kw, [(k, pipes, gs, sigs, seed, None, 250) for k in kinds], procs)
+    fits = dict(zip(kinds, fl))
     best = min(fits.values(), key=lambda r: r['chi2'])
     red = best['chi2'] / max(best['n'] - best['k'], 1)
     infl = max(red, 1.0)
@@ -293,34 +308,62 @@ def band_spectra(q2, S, bands, pre_sigma_px, pixel_m, n_bins=400):
 
 # ═════════════════════════════ movie processing ════════════════════════════
 def gauss_blur(img, sigma):
+    """Per-frame blur on the CPU (scipy if present, else periodic FFT; tests only)."""
     if _sp_gauss is not None:
         return _sp_gauss(img, sigma)
-    H, W = img.shape                                        # periodic fallback (tests only)
-    ky = 2 * np.pi * np.fft.fftfreq(H)[:, None]; kx = 2 * np.pi * np.fft.rfftfreq(W)[None, :]
-    return np.fft.irfft2(np.fft.rfft2(img) * np.exp(-0.5 * sigma ** 2 * (kx ** 2 + ky ** 2)), s=(H, W))
+    return xpu._fft_blur(np.asarray(img), sigma)
 
 
-def preprocess_(v, sigma_px=4.0):
-    """Same as the one-shot notebook: divide by the temporal median, then each frame by its blur. In place."""
-    med = np.median(v, axis=0)
-    v /= (med[None] + 1e-10)
-    for t in range(len(v)):
-        v[t] /= (gauss_blur(v[t], sigma_px) + 1e-10)
+def preprocess_(v, sigma_px=4.0, chunk_rows=32, chunk_frames=250):
+    """Same as the one-shot notebook: divide by the temporal median, then each frame by its blur
+    (scipy gaussian_filter, sigma px, reflect). In place on the host array v (T, H, W); the work runs
+    on the GPU when xpu.on_gpu()."""
+    X = xpu.xp()
+    T, H, W = v.shape
+    for r in range(0, H, chunk_rows):
+        blk = xpu.asxp(v[:, r:r + chunk_rows])
+        med = X.median(blk, axis=0)
+        v[:, r:r + chunk_rows] = xpu.asnp(blk / (med[None] + 1e-10))
+    for t in range(0, T, chunk_frames):
+        blk = xpu.asxp(v[t:t + chunk_frames])
+        v[t:t + chunk_frames] = xpu.asnp(blk / (xpu.gaussian_filter(blk, (0, sigma_px, sigma_px)) + 1e-10))
+    xpu.free_mem()
     return v
 
 
 def bandpass_movie(v, pixel_m, center, width, out=None, chunk=200):
-    """Spatial band-pass of every frame (Gaussian annulus in |q|, rad/um). Returns float32 movie."""
+    """Spatial band-pass of every frame (Gaussian annulus in |q|, rad/um). Returns float32 movie (host)."""
+    X = xpu.xp()
     T, H, W = v.shape
     ky = 2 * np.pi * np.fft.fftfreq(H, d=pixel_m)[:, None]
     kx = 2 * np.pi * np.fft.rfftfreq(W, d=pixel_m)[None, :]
-    Hq = band_filter(np.sqrt(kx ** 2 + ky ** 2) * 1e-6, center, width)
+    Hq = xpu.asxp(band_filter(np.sqrt(kx ** 2 + ky ** 2) * 1e-6, center, width))
     out = np.empty((T, H, W), np.float32) if out is None else out
     for s in range(0, T, chunk):
-        blk = v[s:s + chunk].astype(np.float64)
+        blk = xpu.asxp(v[s:s + chunk], dtype=np.float64)
         blk = blk - blk.mean(axis=(1, 2), keepdims=True)
-        out[s:s + chunk] = np.fft.irfft2(np.fft.rfft2(blk) * Hq[None], s=(H, W))
+        out[s:s + chunk] = xpu.asnp(X.fft.irfft2(X.fft.rfft2(blk) * Hq[None], s=(H, W)))
+    xpu.free_mem()
     return out
+
+
+def highpass_video_(v, W, chunk_rows=16):
+    """ik.highpass_video_ on either backend: in-place centred boxcar high-pass along time (shrinking edges)."""
+    if not xpu.on_gpu():
+        return ik.highpass_video_(v, W, chunk_rows)
+    X = xpu.xp()
+    m = int(W) // 2
+    T = v.shape[0]
+    t = np.arange(T)
+    lo = xpu.asxp(np.clip(t - m, 0, T)); hi = xpu.asxp(np.clip(t + m + 1, 0, T))
+    cnt = (hi - lo).astype(np.float64)
+    for r in range(0, v.shape[1], chunk_rows):
+        blk = xpu.asxp(v[:, r:r + chunk_rows], dtype=np.float64)
+        cs = X.concatenate([X.zeros((1,) + blk.shape[1:]), X.cumsum(blk, 0)], 0)
+        mean = (cs[hi] - cs[lo]) / cnt[:, None, None]
+        v[:, r:r + chunk_rows] = xpu.asnp((blk - mean).astype(np.float32))
+    xpu.free_mem()
+    return v
 
 
 def make_blocks(mask, n_side=4):
@@ -338,16 +381,19 @@ def make_blocks(mask, n_side=4):
 
 def block_sums(X, taus, bid, n_blocks, chunk=4096):
     """nor1 estimator pieces per spatial block.  X (T, N) per-pixel series of the masked pixels.
-    Returns num (n_blocks, ntau) = sum_px C_hat(tau), den (n_blocks,) = sum_px C_hat(0)."""
+    Returns num (n_blocks, ntau) = sum_px C_hat(tau), den (n_blocks,) = sum_px C_hat(0). float64, GPU if on."""
+    xp = xpu.xp()
     T = X.shape[0]
-    num = np.zeros((n_blocks, len(taus))); den = np.zeros(n_blocks)
+    num = xp.zeros((n_blocks, len(taus))); den = xp.zeros(n_blocks)
     for s in range(0, X.shape[1], chunk):
-        dx = X[:, s:s + chunk].astype(np.float64)
-        dx -= dx.mean(0)
-        b = bid[s:s + chunk]
-        den += np.bincount(b, (dx * dx).mean(0), minlength=n_blocks)
+        dx = xpu.asxp(X[:, s:s + chunk], dtype=np.float64)
+        dx = dx - dx.mean(0)
+        b = xpu.asxp(bid[s:s + chunk])
+        den += xp.bincount(b, (dx * dx).mean(0), minlength=n_blocks)
         for k, tau in enumerate(taus):
-            num[:, k] += np.bincount(b, (dx[:T - tau] * dx[tau:]).mean(0), minlength=n_blocks)
+            num[:, k] += xp.bincount(b, (dx[:T - tau] * dx[tau:]).mean(0), minlength=n_blocks)
+    num, den = xpu.asnp(num), xpu.asnp(den)
+    xpu.free_mem()
     return num, den
 
 
@@ -376,7 +422,7 @@ def band_curves(v, mask, pixel_m, bands, taus, hp_W, n_side=4, log=print):
     for name, c, w in bands:
         bandpass_movie(v, pixel_m, c, w, out=buf)
         if hp_W:
-            ik.highpass_video_(buf, hp_W)
+            highpass_video_(buf, hp_W)
             m = hp_W // 2
             seg = buf[m:T - m]
         else:
@@ -426,12 +472,17 @@ def ipsf_2d_spectrum(N, cam_px_m, bin_factor, wavelength, NA, n_medium, z_list, 
     return q2, S2
 
 
-def synth_movie(model, q2_2d, S2d, T, dt, rng, white=0.12, contrast=0.01, M=1 << 14, chunk=256):
-    """Gaussian-field movie (T, N, N) float32 = 1 + contrast * field + white noise.
+def synth_movie(model, q2_2d, S2d, T, dt, rng, white=0.12, contrast=0.01, M=1 << 14, chunk=256, frame_chunk=128):
+    """Gaussian-field movie (T, N, N) float32 (host) = 1 + contrast * field + white noise.
 
     Every spatial Fourier mode q is an independent complex stationary Gaussian process with
     autocovariance S(q) F(q, t) (many independent scatterers; exact for any of the models), drawn by
-    circulant embedding of length M (>= 2T). Returns (movie, info)."""
+    circulant embedding of length M (>= 2T). Runs on the GPU when xpu.on_gpu().
+    rng: a numpy Generator (CPU) or an int seed (either backend; a seed gives xpu.rng(seed)).
+    Returns (movie, info)."""
+    X = xpu.xp()
+    if isinstance(rng, (int, np.integer)):
+        rng = xpu.rng(int(rng))
     N = q2_2d.shape[0]
     assert M >= 2 * T
     sel = np.flatnonzero(S2d.ravel() > S2d.max() * 1e-6)
@@ -440,32 +491,90 @@ def synth_movie(model, q2_2d, S2d, T, dt, rng, white=0.12, contrast=0.01, M=1 <<
     uq, inv = np.unique(np.round(q2s, 6), return_inverse=True)
     lags = np.arange(M // 2 + 1) * dt
     neg = 0.0
-    lam = np.empty((len(uq), M))
+    lam = X.empty((len(uq), M))
     for s in range(0, len(uq), 64):
-        F = isf(uq[s:s + 64], lags, model).T                 # (nq, M/2+1)
-        r = np.concatenate([F, F[:, 1:M // 2][:, ::-1]], 1)
-        e = np.fft.fft(r, axis=1).real
-        neg = max(neg, float((np.clip(-e, 0, None).sum(1) / np.abs(e).sum(1)).max()))
-        lam[s:s + 64] = np.clip(e, 0, None)
-    modes = np.empty((T, len(sel)), np.complex64)
+        F = xpu.asxp(isf(uq[s:s + 64], lags, model).T)       # (nq, M/2+1)
+        r = X.concatenate([F, F[:, 1:M // 2][:, ::-1]], 1)
+        e = X.fft.fft(r, axis=1).real
+        neg = max(neg, float((X.clip(-e, 0, None).sum(1) / X.abs(e).sum(1)).max()))
+        lam[s:s + 64] = X.clip(e, 0, None)
+    inv_x = xpu.asxp(inv); Ss_x = xpu.asxp(Ss)
+    modes = X.empty((T, len(sel)), np.complex64)
     for s in range(0, len(sel), chunk):
-        j = np.arange(s, min(s + chunk, len(sel)))
+        j = xpu.asxp(np.arange(s, min(s + chunk, len(sel))))
         z = rng.standard_normal((len(j), M)) + 1j * rng.standard_normal((len(j), M))
-        y = np.fft.fft(np.sqrt(lam[inv[j]] / M) * z, axis=1)[:, :T]
-        modes[:, j] = (y * np.sqrt(Ss[j] / 2)[:, None]).T
+        y = X.fft.fft(X.sqrt(lam[inv_x[j]] / M) * z, axis=1)[:, :T]
+        modes[:, j] = (y * X.sqrt(Ss_x[j] / 2)[:, None]).T
+    del lam
     field = np.empty((T, N, N), np.float32)
-    grid = np.zeros((N * N,), np.complex128)
-    for t in range(T):
-        grid[sel] = modes[t]
-        field[t] = np.fft.ifft2(grid.reshape(N, N)).real
-    sd = float(field.std())
-    field *= contrast / sd
+    sel_x = xpu.asxp(sel)
+    s1 = s2 = 0.0
+    for t in range(0, T, frame_chunk):
+        n = min(frame_chunk, T - t)
+        grid = X.zeros((n, N * N), np.complex128)
+        grid[:, sel_x] = modes[t:t + n]
+        f = X.fft.ifft2(grid.reshape(n, N, N)).real.astype(np.float32)
+        s1 += float(f.astype(np.float64).sum()); s2 += float((f.astype(np.float64) ** 2).sum())
+        field[t:t + n] = xpu.asnp(f)
+    del modes
+    nn = field.size
+    sd = math.sqrt(max(s2 / nn - (s1 / nn) ** 2, 1e-300))
     wsd = contrast * math.sqrt(white / (1 - white)) if white else 0.0
     for s in range(0, T, 250):                              # chunked: no full-size float64 temporary
+        blk = xpu.asxp(field[s:s + 250]) * np.float32(contrast / sd)
         if wsd:
-            field[s:s + 250] += (rng.standard_normal(field[s:s + 250].shape) * wsd).astype(np.float32)
-        field[s:s + 250] += 1.0
+            blk += (rng.standard_normal(blk.shape) * wsd).astype(np.float32)
+        field[s:s + 250] = xpu.asnp(blk + np.float32(1.0))
+    xpu.free_mem()
     return field, dict(neg_eig_frac=neg, n_modes=len(sel))
+
+
+def invert_kernel_batch(G, K, lam=1e-4, g0_anchor=1.0, nugget=True, n_iter=20000, tol=1e-10):
+    """ik.invert_kernel (CONTIN-style FISTA, tau=0 anchor, white nugget) for MANY curves at once.
+
+    G: (B, k) curves on the same kernel K (k, M). Same algorithm and the same per-curve stopping rule as
+    the loop over ik.invert_kernel, so the results agree to rounding; on the GPU when xpu.on_gpu().
+    Returns P (B, M), nugget (B,)."""
+    X = xpu.xp()
+    G = np.atleast_2d(np.asarray(G, float)); K = np.asarray(K, float)
+    B, M = G.shape[0], K.shape[1]
+    Wt = np.ones(G.shape[1])
+    use_nug = nugget and g0_anchor is not None
+    if g0_anchor is not None:
+        G = np.hstack([np.full((B, 1), g0_anchor), G])
+        K = np.vstack([np.ones(M), K])
+        Wt = np.r_[Wt.max() * 10.0, Wt]
+    if use_nug:
+        col = np.zeros((K.shape[0], 1)); col[0, 0] = 1.0
+        K = np.hstack([K, col])
+    A, b = K * Wt[:, None], G * Wt[None, :]
+    N = K.shape[1]
+    L = np.zeros((M - 2, N)); L[:, :M] = np.diff(np.eye(M), 2, axis=0)
+    data_rows = A[1:] if g0_anchor is not None else A
+    scale = np.linalg.norm(data_rows, 2) ** 2
+    H = A.T @ A + lam * scale * (L.T @ L)
+    f = b @ A                                                # (B, N) = (A^T b_i)^T
+    step = 1.0 / np.linalg.norm(H, 2)
+    Hx, fx = xpu.asxp(H), xpu.asxp(f)
+    p0 = np.maximum(G[:, 0], 1e-3)[:, None] / N * np.ones((1, N))
+    p = xpu.asxp(p0); y = p.copy()
+    active = X.ones(B, bool)
+    tk = 1.0
+    for it in range(n_iter):
+        p_new = X.maximum(y - step * (y @ Hx - fx), 0.0)
+        t_new = 0.5 * (1 + math.sqrt(1 + 4 * tk * tk))
+        y_new = p_new + ((tk - 1) / t_new) * (p_new - p)
+        conv = X.linalg.norm(p_new - p, axis=1) <= tol * (X.linalg.norm(p, axis=1) + 1e-30)
+        upd = active[:, None]
+        p = X.where(upd, p_new, p)
+        y = X.where(upd, y_new, y)
+        active = active & ~conv
+        tk = t_new
+        if it % 64 == 63 and not bool(active.any()):
+            break
+    P = xpu.asnp(p)
+    nug = P[:, M] if use_nug else np.zeros(B)
+    return P[:, :M], nug
 
 
 # ═════════════════════════════ per-band CONTIN + q scaling ═════════════════
@@ -532,20 +641,25 @@ def fisher_se_twopop(pipe, g, sig, theta, A):
     return np.sqrt(np.clip(np.diag(T @ C @ T.T), 0, None))
 
 
-def per_band_twopop(pipes, curves, names, log=print):
-    """Free two-population fit in each band (+ jackknife over spatial blocks for the SEs)."""
-    rows = []
-    for p, nm in zip(pipes, names):
+def per_band_twopop(pipes, curves, names, log=print, procs=1):
+    """Free two-population fit in each band (+ jackknife over spatial blocks and curvature for the SEs)."""
+    fits = _pmap(_fit_kw, [('twopop', [p], [curves[nm]['g']], [curves[nm]['sig']], 0, None, 250)
+                           for p, nm in zip(pipes, names)], procs)
+    jobs, owner = [], []
+    for b, (p, nm) in enumerate(zip(pipes, names)):
         cv = curves[nm]
-        fit = fit_model('twopop', [p], [cv['g']], [cv['sig']])
+        for i in range(len(cv['den'])):
+            jobs.append(('twopop', [p], [curve_from_blocks(cv['num'], cv['den'], i)], [cv['sig']], 0,
+                         fits[b]['theta'], 120))
+            owner.append(b)
+    jfits = _pmap(_fit_kw, jobs, procs)
+    rows = []
+    for b, (p, nm) in enumerate(zip(pipes, names)):
+        cv, fit = curves[nm], fits[b]
         m = fit['model']
-        jk = []
-        nb = len(cv['den'])
-        for i in range(nb):
-            gi = curve_from_blocks(cv['num'], cv['den'], i)
-            fi = fit_model('twopop', [p], [gi], [cv['sig']], x0=fit['theta'], n_iter=120)
-            jk.append([math.log10(fi['model']['Ds']), math.log10(fi['model']['Df']), fi['model']['f']])
-        jk = np.array(jk)
+        jk = np.array([[math.log10(f['model']['Ds']), math.log10(f['model']['Df']), f['model']['f']]
+                       for f, o in zip(jfits, owner) if o == b])
+        nb = len(jk)
         se_jk = np.sqrt((nb - 1) / nb * ((jk - jk.mean(0)) ** 2).sum(0))
         se_fi = fisher_se_twopop(p, cv['g'], cv['sig'], fit['theta'], fit['A'][0])
         se = np.fmax(se_jk, np.nan_to_num(se_fi, nan=0.0))      # the more conservative of the two
@@ -636,17 +750,17 @@ def contin_signature(runs, D_um, win=(0.09, 100.0)):
 
 
 # ═════════════════════════════ drivers ═════════════════════════════════════
-def q_test(curves, pipes, names, log=print, models=FIT_MODELS):
+def q_test(curves, pipes, names, log=print, models=FIT_MODELS, procs=1):
     """The whole q-dependence test on band curves (names[i] <-> pipes[i]; no 'all' band here)."""
     log('per-band free two-population fits (SE = max of block jackknife and curvature):')
-    rows = per_band_twopop(pipes, curves, names, log=log)
+    rows = per_band_twopop(pipes, curves, names, log=log, procs=procs)
     qs = q_scaling(rows)
     log(f"Gamma ~ q^nu :  slow nu = {qs['nu_slow']:.2f} ± {qs['se_nu_slow']:.2f}   "
         f"fast nu = {qs['nu_fast']:.2f} ± {qs['se_nu_fast']:.2f}   (two populations: 2, 2)")
     log(f"f_fast trend : {qs['f_slope_per_dec_q2']:+.3f} ± {qs['se_f_slope']:.3f} per decade of q^2 (two populations: 0)")
     log('joint multi-band fits (shared physical parameters, free amplitude per band):')
     cmp_ = compare_models(pipes, [curves[n]['g'] for n in names], [curves[n]['sig'] for n in names],
-                          kinds=models, verbose=True)
+                          kinds=models, verbose=True, procs=procs)
     v = judge_q(qs, cmp_)
     for k, x in v.items():
         log(f'  {k:32s} {x}')
@@ -659,7 +773,7 @@ def sim_band_case(model, N, T, dt, bands, taus, hp_W, q2_exact, S_exact, optics,
     optics: dict(cam_px_m, bin_factor, wavelength, NA, n_medium, z_list, geometry)."""
     q2d, S2d = ipsf_2d_spectrum(N, optics['cam_px_m'], optics['bin_factor'], optics['wavelength'],
                                 optics['NA'], optics['n_medium'], optics['z_list'], optics.get('geometry', 'transmission'))
-    v, info = synth_movie(model, q2d, S2d, T, dt, np.random.default_rng(seed), white=white)
+    v, info = synth_movie(model, q2d, S2d, T, dt, seed if xpu.on_gpu() else np.random.default_rng(seed), white=white)
     preprocess_(v, pre_sigma_px)
     mask = np.zeros((N, N), bool); mask[erode_px:N - erode_px, erode_px:N - erode_px] = True
     px = optics['cam_px_m'] * optics['bin_factor']

@@ -19,7 +19,9 @@ def code(s):
 
 # ─────────────────────────────── intro ───────────────────────────────
 md(r"""
-# iSCORS：「兩段式衰減」模型全部測完 —— 侷限擴散、結合/解離、subdiffusion、q 依賴性
+# iSCORS：「兩段式衰減」模型全部測完 —— 侷限擴散、結合/解離、subdiffusion、q 依賴性（GPU 版）
+
+**先切到 GPU：** `執行階段 → 變更執行階段類型 → T4 GPU`（或 L4 / A100）。沒有 GPU 也能跑，會自動退回 CPU（numpy），結果相同、只是比較慢。
 
 **一次跑完**（Colab：`執行階段 → 全部執行`）。只需要同意掛載 Google Drive；資料自動從 Zenodo 下載
 （Hsiao et al. 2024，record 11182995，和 one-shot 診斷同一份；Drive 上已有 `iscors_test/iSCORS_map_analysis.zip` 就直接用）。
@@ -65,7 +67,14 @@ CONTIN（iPSF kernel，去漂移後）給兩個峰：快 ≈ 5、慢 ≈ 0.26 µ
 **解讀**：Q PASS ＝ 兩群獨立擴散是唯一和 q 依賴性相符的模型；Q1 FAIL 且 ν_slow ≈ 0 → 慢段是籠子/解離（與 q 無關）；
 ν > 2 → subdiffusion 類。A 部分只回答「整核 CONTIN 的形狀能不能單獨排除它」。
 
-**時間**：Colab 一般 CPU 約 60–80 分鐘（A ≈ 15、B 模擬 ≈ 25、讀影片 ≈ 10、B/C 真實 ≈ 15）。`QUICK = True` 約 20 分鐘（少種子、小影片，只用來試跑）。
+**GPU 做什麼**（CuPy，`utils/xpu.py`）：合成影片、前處理（時間中位數 + 高斯模糊）、頻帶濾波、去漂移、ROI 的 ACF 累加、
+A 部分的逐 pixel 模擬，以及**批次 CONTIN**（所有模擬一次反演）。模型擬合陣列很小、呼叫很多，留在 CPU，改成多核平行。
+同一份輸入下，GPU 和 CPU 路徑是同一套演算法：本機驗證 numpy 路徑與原版的差在 1e‑7（曲線）、1e‑11（CONTIN），
+q 測試的數字與判定完全相同；第一個計算格會在你的 GPU 上再比一次 GPU vs CPU。模擬的亂數在 GPU 上由 CuPy 產生，
+所以模擬的「個別實現」和 CPU 版不同，但統計上相同。
+
+**時間（估計，尚未在 Colab GPU 上實測）**：T4 GPU 約 25–35 分鐘（A ≈ 3、B 模擬 ≈ 6、下載＋讀影片 ≈ 10–15、B/C 真實 ≈ 5）；
+純 CPU 約 60–80 分鐘。讀影片是 I/O，GPU 加速不了；Drive 上已有 zip 會快很多。`QUICK = True` 約 10 分鐘（只用來試跑）。
 記憶體：讀 5000 幀 × 320² 約 2 GB，頻帶處理再 2 GB；一般 Colab（12 GB）夠。
 """)
 
@@ -79,6 +88,15 @@ try:
 except Exception:
     IN_COLAB = False
 subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'tifffile'], check=False)
+try:
+    HAS_NVIDIA = subprocess.run(['nvidia-smi'], capture_output=True).returncode == 0
+except FileNotFoundError:
+    HAS_NVIDIA = False
+if HAS_NVIDIA:
+    try:
+        import cupy  # noqa: F401  (preinstalled on Colab GPU runtimes)
+    except Exception:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'cupy-cuda12x'], check=False)
 
 REPO_DIR = '/content/iscors-net' if IN_COLAB else os.path.abspath('.')
 BRANCH   = 'claude/project-thread-g1ct9j'          # change to 'main' after the PR is merged
@@ -96,14 +114,17 @@ os.chdir(REPO_DIR)
 import importlib, numpy as np, matplotlib.pyplot as plt, tifffile
 from scipy.ndimage import binary_erosion, zoom
 import utils.ipsf_kernel as ik; importlib.reload(ik)
+import utils.xpu as xpu
 import utils.twostage as ts; importlib.reload(ts)
+print('backend:', xpu.info())
 print('repo', REPO_DIR, '@', subprocess.run(['git', '-C', REPO_DIR, 'log', '-1', '--format=%h %s'],
                                            capture_output=True, text=True).stdout.strip())
 """)
 
 code(r"""
 # ── config (EDIT if needed) ──
-QUICK = False                  # True: ~20 min smoke run (fewer seeds, small synthetic movies)
+QUICK = False                  # True: ~10 min smoke run (fewer seeds, small synthetic movies)
+USE_GPU = True                 # False: force the CPU (numpy) path
 
 OUT_DIR = '/content/drive/MyDrive/iscors_test/twostage_q_test/' + time.strftime('%Y%m%d_%H%M')
 if not IN_COLAB: OUT_DIR = os.path.abspath('twostage_out_' + time.strftime('%Y%m%d_%H%M'))
@@ -137,7 +158,9 @@ ERODE_PX = 20                  # band filters mix pixels over ~1/width ~ 1 um: s
 N_SIDE = 4                     # 4x4 spatial blocks for the jackknife noise
 
 # simulations
-PROCS = os.cpu_count() or 2
+PROCS = os.cpu_count() or 2    # CPU processes for the model fits (and part A when there is no GPU)
+xpu.set_gpu(USE_GPU)
+log_backend = xpu.info()
 A_SEEDS, A_SCAN_SEEDS = (3, 1) if QUICK else (12, 4)
 SIM_N, SIM_SEEDS = (96, 1) if QUICK else (160, 2)
 SIM_WHITE = 0.12
@@ -177,7 +200,28 @@ log(f'(without the preprocessing high-pass the all-q q_eff would be {math.sqrt(i
     'D9 used that, so absolute D here are ~(ratio)^2 lower)')
 OPT = dict(cam_px_m=px_m, bin_factor=BIN_FACTOR, wavelength=WAVELENGTH_NM * 1e-9, NA=OBJ_NA, n_medium=N_MEDIUM,
            z_list=[z * 1e-9 for z in IPSF_Z_NM], geometry=GEOMETRY)
+RESULT['config']['backend'] = log_backend
+log('backend:', log_backend, '| CPU processes:', PROCS)
 log('OUT_DIR =', OUT_DIR)
+
+# GPU vs CPU on the same input (only when a GPU is in use): preprocessing, band curves, batched CONTIN
+if xpu.on_gpu():
+    _m = TWOPOP
+    _q2d, _S2d = ts.ipsf_2d_spectrum(48, px_m, BIN_FACTOR, WAVELENGTH_NM * 1e-9, OBJ_NA, N_MEDIUM, OPT['z_list'])
+    xpu.set_gpu(False); _v, _ = ts.synth_movie(_m, _q2d, _S2d, 3000, DT, np.random.default_rng(0)); xpu.set_gpu(True)
+    _mask = np.zeros((48, 48), bool); _mask[6:-6, 6:-6] = True
+    _out = {}
+    for flag in (False, True):
+        xpu.set_gpu(flag)
+        _vv = _v.copy(); ts.preprocess_(_vv, PRE_SIGMA_PX)
+        _c = ts.band_curves(_vv, _mask, PIX_BIN_M, BANDS[:2], TAUS[:12], 501, log=lambda *a: None)
+        _P, _ = ts.invert_kernel_batch(np.array([_c['all']['g']]), PIPES['all'].kernel(D_UM)[:12], 1e-3)
+        _out[flag] = (_vv, _c, _P)
+    xpu.set_gpu(USE_GPU)
+    log(f"GPU vs CPU: preprocess max|diff| {np.abs(_out[0][0] - _out[1][0]).max():.2e}, "
+        f"band curves max|diff| {max(np.abs(_out[0][1][n]['g'] - _out[1][1][n]['g']).max() for n in _out[0][1]):.2e}, "
+        f"CONTIN max|dp| {np.abs(_out[0][2] - _out[1][2]).max():.2e}   (float32 movie: ~1e-6 expected)")
+    del _v, _vv, _out
 """)
 
 # ─────────────────────────────── part A ───────────────────────────────
@@ -246,7 +290,7 @@ for k, m in SIM_MODELS.items():
         log(f'\n=== synthetic movie: {k} (seed {seed}, {SIM_N}x{SIM_N}x{N_FRAMES}) : {ts.describe(m)}')
         cv, info = ts.sim_band_case(m, SIM_N, N_FRAMES, DT, BANDS, TAUS, HP_W, Q2X, SX, OPT, seed=seed,
                                     white=SIM_WHITE, pre_sigma_px=PRE_SIGMA_PX, n_side=N_SIDE, log=log)
-        r = ts.q_test(cv, [PIPES[n] for n in BNAMES], BNAMES, log=log)
+        r = ts.q_test(cv, [PIPES[n] for n in BNAMES], BNAMES, log=log, procs=PROCS)
         B_SIM.append(dict(model=k, seed=seed, truth=ts.describe(m), rows=r['rows'], qs=r['qs'], verdict=r['verdict'],
                           dBIC={kk: v['dBIC_vs_twopop'] for kk, v in r['cmp']['fits'].items()}, best=r['cmp']['best']))
         log(f'  ({time.time() - t0:.0f}s)')
@@ -371,7 +415,7 @@ for ax, (n, c, w) in zip(axs, BANDS):
 axs[0].set_ylabel('P(D)'); axs[0].legend(fontsize=7)
 savefig('B2_real_contin_bands.png')
 
-B_REAL = ts.q_test(CURV, [PIPES[n] for n in BNAMES], BNAMES, log=log)
+B_REAL = ts.q_test(CURV, [PIPES[n] for n in BNAMES], BNAMES, log=log, procs=PROCS)
 RESULT['B_real'] = dict(rows=B_REAL['rows'], qs=B_REAL['qs'], verdict=B_REAL['verdict'], contin=B_CONTIN,
                         fits={k: dict(text=v['text'], chi2=v['chi2'], dBIC=v['dBIC_vs_twopop'], theta=v['theta'],
                                       rms_over_noise=v['rms_over_noise'])
@@ -409,7 +453,7 @@ C_OUT = {}
 for tag, pipe, g, sig in (('RECON_TAUS (D9 lags)', pipe_r, CW['g'][idx], CW['sig'][idx]),
                           ('TAUS (to 1024)', PIPES['all'], CW['g'], CW['sig'])):
     log(f'\n--- whole nucleus ({CW["n_px"]} px), {tag}: half-split noise {CW["half_noise"]:.5f} ---')
-    cmp_ = ts.compare_models([pipe], [g], [sig], verbose=True)
+    cmp_ = ts.compare_models([pipe], [g], [sig], verbose=True, procs=PROCS)
     d = {k: v['dBIC_vs_twopop'] for k, v in cmp_['fits'].items() if k != 'twopop'}
     v = 'FAIL' if any(x < -10 for x in d.values()) else 'PASS' if all(x > 10 for x in d.values()) else 'INCONCLUSIVE'
     runs = ts.contin_band(g, pipe.kernel(D_UM), D_UM, LAMBDAS, win=(0.09, 100.0))

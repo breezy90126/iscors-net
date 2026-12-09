@@ -57,8 +57,8 @@ python tests/test_core.py                # numpy 單元檢查
 
 ## 拿掉了什麼
 
-以下程式不在目前的推論鏈上，沒有放進這個 repo，原本的分支都還在：
+以下程式不在目前的推論鏈上，沒有放進這個 repo。舊分支已整理成 tag，需要時可用 `git push origin <tag>:refs/heads/<名稱>` 重建分支：
 
-- 深度學習線（U-Net、PISSL、訓練腳本、STICS/χ4）：`legacy/deep-learning-stics`、PR #1 的分支。
-- one-shot 診斷 D1–D10 的 notebook 產生器、舊版 D11 補丁、D6b／D7／D8／D10 補丁、subdiffusion 單獨對照（已併入 A 部分的 fBm）、Laplace／finite-T 的 α 投影實驗：PR #2 的分支 `claude/project-thread-g1ct9j` 和它的基底 `claude/project-thread-lxqion`。
+- 深度學習線（U-Net、PISSL、訓練腳本、STICS/χ4）：分支 `legacy/deep-learning-stics`、PR #1 的分支；ot_probe／χ4 探測：tag `archive/ot-probe`；Gradio／Hugging Face Space 版：tag `archive/hf-space`。
+- one-shot 診斷 D1–D10 的 notebook 產生器、舊版 D11 補丁、D6b／D7／D8／D10 補丁、subdiffusion 單獨對照（已併入 A 部分的 fBm）、Laplace／finite-T 的 α 投影實驗：tag `archive/inference-dev-2026-12-09`（原 PR #2 的分支，含所有開發歷史）。
 - 所有 `patch_*.py` 補丁格：內容已併入 `wiener.py`（影片）、`ddm.py`（DDM）和 `Run.qtest_real`（延伸擬合）。
